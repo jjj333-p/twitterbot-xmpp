@@ -20,15 +20,18 @@ PREFIX = login.get('twitter_prefix')
 if not PREFIX:
     raise ValueError("twitter_prefix must be present in login.json.")
 
+aiohttp_session: aiohttp.ClientSession | None = None
+
 async def get_tweet(tweet_url):
 
     # this probably isnt needed but whatever
     headers = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0'}
 
     # attempt to get json, if its something else its basically an error
-    async with aiohttp.ClientSession() as s:
-        async with s.get(tweet_url, headers=headers) as response:
-            data = await response.json()
+    if aiohttp_session is None:
+        raise RuntimeError("aiohttp has not yet been initialized")
+    async with aiohttp_session.get(tweet_url, headers=headers) as response:
+        data = await response.json()
             
     return data.get('tweet')
 
@@ -274,6 +277,10 @@ if __name__ == '__main__':
 
     xmpp = MUCBot(login["jid"], login["password"],
                   login["rooms"], login["displayname"])
+
+    aiohttp_session = aiohttp.ClientSession(
+        loop=asyncio.get_event_loop()
+    )
 
     # Connect to the XMPP server and start processing XMPP stanzas.
     xmpp.connect()
