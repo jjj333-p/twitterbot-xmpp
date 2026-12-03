@@ -1,14 +1,17 @@
 import logging
 import subprocess
+import re
 from collections.abc import Iterable
 
-import aiohttp
 import asyncio
-
-import slixmpp
 import json
 
+import aiohttp
+import slixmpp
+
 from slixmpp.types import PresenceArgs
+
+X_STATUS_RE = re.compile(r"\bhttps://x\.com/[^/\s]+/status/(\d+)(?:[/?#]\S*)?")
 
 with open("./login.json", encoding="utf-8") as lf:
     login = json.load(lf)
@@ -201,15 +204,13 @@ class MUCBot(slixmpp.ClientXMPP):
         )
 
         # slixmpp stanza interface [] always returns a string, empty if not present
-        for word in remove_fallbacks(
+        text: str = remove_fallbacks(
                 msg['body'],
                 msg['fallbacks']
-        ).split(' '):
-            if not word.startswith('https://x.com/'):
-                continue
+        )
 
-            # naive parsing
-            idpart = word.split('/')[-1]
+        for match in X_STATUS_RE.finditer(text):
+            idpart = match.group(1)
 
             # get json
             try:
@@ -218,7 +219,7 @@ class MUCBot(slixmpp.ClientXMPP):
                 message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
                     msg['from'],
                     replyto_id,
-                    f"> {word}",
+                    f"> from {msg['from']}\n> {text}",
                     mto=msg['from'].bare,
                     mbody=str(e),
                     mtype=msg['type']
@@ -236,7 +237,7 @@ class MUCBot(slixmpp.ClientXMPP):
             message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
                 msg['from'],
                 replyto_id,
-                f"> {word}",
+                f"> tweet ID {idpart} from {msg['from']}",
                 mto=replyto_jid,
                 mbody=firstbody,
                 mtype=msg['type']
