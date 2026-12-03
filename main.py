@@ -69,6 +69,8 @@ git_version, repo_url = get_git_info()
 
 status_msg = f"twitterbot v{git_version} | Source: {repo_url}"
 
+
+# noinspection bad-index
 def remove_fallbacks(body: str, fallbacks: Iterable[str]) -> str:
     # get out fallback ranges for features we support
     ranges_to_remove = []
