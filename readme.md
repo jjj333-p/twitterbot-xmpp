@@ -1,14 +1,12 @@
 # twitterbot-xmpp
 
-An XMPP bot that watches chats for `https://x.com/...` links and replies with tweet text and media links.
+An XMPP bot that watches chats for `https://x.com/*/status/...` links as well as Youtube video urls, and replies with an appropriate chat preview.
 
-## Features
-
-- Detects `x.com` tweet URLs in XMPP chats
-- Replies with the tweet author and text
-- Sends media URLs when available
 - Supports direct MUC invites
 - Persists invited rooms to `login.json`
+
+![Twitter Demo](./demo-screenshots/twitter_example.webp)
+![Youtube Demo](./demo-screenshots/yt_example.webp)
 
 ## Configuration
 
@@ -46,4 +44,3 @@ A public instance is available and can be invited to your XMPP MUC:
 ```text
 twitterbot@pain.agency
 ```
-Invite it to a room, then post an `https://x.com/...` tweet link to use it.

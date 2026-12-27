@@ -13,6 +13,8 @@ from slixmpp.types import PresenceArgs
 
 X_STATUS_RE = re.compile(r"\bhttps://x\.com/[^/\s]+/status/(\d+)(?:[/?#]\S*)?")
 
+YT_VIDEO_RE = re.compile(r'(?:youtu\.be/|[?&]v=)([^?&/#]+)')
+
 with open("./login.json", encoding="utf-8") as lf:
     login = json.load(lf)
 
@@ -197,6 +199,9 @@ class MUCBot(slixmpp.ClientXMPP):
         if msg['mucnick'] == self.nick:
             return
 
+        if aiohttp_session is None:
+            return
+
         replyto_jid = msg['from'].bare if \
             (msg['from'].bare in self.rooms and msg['type'] == "groupchat") or \
             (msg['from'].bare not in self.rooms and msg['type'] == "chat") \
@@ -214,6 +219,7 @@ class MUCBot(slixmpp.ClientXMPP):
                 msg['fallbacks']
         )
 
+        # https://x.com/*/status/
         for match in X_STATUS_RE.finditer(text):
             idpart = match.group(1)
 
@@ -271,6 +277,44 @@ class MUCBot(slixmpp.ClientXMPP):
                     # pylint: disable=invalid-sequence-index
                     message['oob']['url'] = cleanurl
                     message.send()
+
+        # youtube video urls
+        for match in YT_VIDEO_RE.finditer(text):
+            vid_id = match.group(1)
+
+            if vid_id is None:
+                continue
+
+            async with aiohttp_session.get(
+                f"https://www.youtube.com/oembed?format=json&url=https://youtu.be/{vid_id}"
+            ) as response:
+                embed_data: dict[str, str] = await response.json()
+
+            message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
+                msg['from'],
+                replyto_id,
+                f"> YT video ID {vid_id} from {msg['from']}",
+                mto=replyto_jid,
+                mbody=f"*{embed_data.get('title', 'Unknown Title')}* by *{embed_data.get('author_name', 'Unknown Author')}*",
+                mtype=msg['type']
+            )
+            message.send()
+
+            thumb_url: str | None = embed_data.get('thumbnail_url')
+            if thumb_url is None:
+                continue
+
+            # boilerplate message obj
+            message = self.make_message(
+                mto=replyto_jid,
+                mbody=thumb_url,
+                mtype=msg['type']
+            )
+
+            # attach media tag
+            # pylint: disable=invalid-sequence-index
+            message['oob']['url'] = thumb_url
+            message.send()
 
 if __name__ == '__main__':
 
