@@ -216,7 +216,7 @@ class MUCBot(slixmpp.ClientXMPP):
             # get json
             try:
                 async with aiohttp_session.get(f"{PREFIX}{idpart}", headers=headers) as response:
-                    result = await response.json()
+                    data = await response.json()
             except Exception as e:
                 message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
                     msg['from'],
@@ -228,6 +228,11 @@ class MUCBot(slixmpp.ClientXMPP):
                 )
                 message.send()
                 return
+
+            result = data.get('tweet')
+
+            if result is None:
+                continue
 
             author = result.get('author', {})
 
