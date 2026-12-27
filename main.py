@@ -24,19 +24,9 @@ if not PREFIX:
 
 aiohttp_session: aiohttp.ClientSession | None = None
 
-async def get_tweet(tweet_url):
-
-    # this probably isnt needed but whatever
-    headers = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0'}
-
-    # attempt to get json, if its something else its basically an error
-    if aiohttp_session is None:
-        raise RuntimeError("aiohttp has not yet been initialized")
-    async with aiohttp_session.get(tweet_url, headers=headers) as response:
-        data = await response.json()
-            
-    return data.get('tweet')
-
+headers = {
+    "User-Agent": "XMPP-preview-bot/1.0 (+https://github.com/jjj333-p/twitterbot-xmpp)"
+}
 
 def get_git_info() -> tuple[str, str]:
     """
@@ -225,7 +215,8 @@ class MUCBot(slixmpp.ClientXMPP):
 
             # get json
             try:
-                result = await get_tweet(f"{PREFIX}{idpart}")
+                async with aiohttp_session.get(f"{PREFIX}{idpart}", headers=headers) as response:
+                    result = await response.json()
             except Exception as e:
                 message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
                     msg['from'],
@@ -285,10 +276,23 @@ class MUCBot(slixmpp.ClientXMPP):
             if vid_id is None:
                 continue
 
-            async with aiohttp_session.get(
-                f"https://www.youtube.com/oembed?format=json&url=https://youtu.be/{vid_id}"
-            ) as response:
-                embed_data: dict[str, str] = await response.json()
+            try:
+                async with aiohttp_session.get(
+                    f"https://www.youtube.com/oembed?format=json&url=https://youtu.be/{vid_id}",
+                    headers=headers
+                ) as response:
+                    embed_data: dict[str, str] = await response.json()
+            except Exception as e:
+                message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
+                    msg['from'],
+                    replyto_id,
+                    f"> from {msg['from']}\n> {text}",
+                    mto=msg['from'].bare,
+                    mbody=str(e),
+                    mtype=msg['type']
+                )
+                message.send()
+                return
 
             message: slixmpp.stanza.Message = self.plugin['xep_0461'].make_reply(
                 msg['from'],
