@@ -12,7 +12,6 @@ import slixmpp
 from slixmpp.types import PresenceArgs
 
 X_STATUS_RE = re.compile(r"\bhttps://x\.com/[^/\s]+/status/(\d+)(?:[/?#]\S*)?")
-
 YT_VIDEO_RE = re.compile(r'(?:youtu\.be/|[?&]v=)([^?&/#]+)')
 
 with open("./login.json", encoding="utf-8") as lf:
@@ -230,7 +229,6 @@ class MUCBot(slixmpp.ClientXMPP):
                 return
 
             result = data.get('tweet')
-
             if result is None:
                 continue
 
@@ -277,7 +275,6 @@ class MUCBot(slixmpp.ClientXMPP):
         # youtube video urls
         for match in YT_VIDEO_RE.finditer(text):
             vid_id = match.group(1)
-
             if vid_id is None:
                 continue
 
